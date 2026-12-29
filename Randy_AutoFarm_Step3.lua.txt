@@ -1,0 +1,640 @@
+-- ค่าย Randy | ออโต้ฟาร์ม (No-Key, Delta Mobile)
+-- รวม: GUI + ปุ่มเปิด/ปิดลากได้ + หมวดออโต้ฟาร์มเลเวล + ตีรัวระยะ 40 + ปิดเอฟเฟค + บันทึกโค้ดลงเครื่อง
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local LocalPlayer = Players.LocalPlayer
+local HITBOX_RANGE = 40
+local DEFAULT_SAVE_FILE = "Randy_AutoFarm_Step3.lua"
+
+local function GetGuiParent()
+	local ok, hui = pcall(function()
+		if type(gethui) == "function" then return gethui() end
+	end)
+	if ok and typeof(hui) == "Instance" then
+		local testOk = pcall(function()
+			local f = Instance.new("Frame")
+			f.Parent = hui
+			f:Destroy()
+		end)
+		if testOk then return hui end
+	end
+	return LocalPlayer:WaitForChild("PlayerGui", 10)
+end
+
+local parentGui = GetGuiParent()
+pcall(function()
+	local old = parentGui:FindFirstChild("RandyGui_Step3")
+	if old then old:Destroy() end
+end)
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "RandyGui_Step3"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.DisplayOrder = 9999
+gui.Parent = parentGui
+
+-- ปุ่มเปิด/ปิด + แถบลากแยก
+local toggleHolder = Instance.new("Frame")
+toggleHolder.Size = UDim2.new(0, 152, 0, 38)
+toggleHolder.Position = UDim2.new(0.03, 0, 0.42, 0)
+toggleHolder.BackgroundColor3 = Color3.fromRGB(18, 7, 10)
+toggleHolder.Active = true
+toggleHolder.Parent = gui
+Instance.new("UICorner", toggleHolder).CornerRadius = UDim.new(0, 9)
+
+local dragHandle = Instance.new("TextLabel")
+dragHandle.Size = UDim2.new(0, 32, 1, 0)
+dragHandle.BackgroundColor3 = Color3.fromRGB(60, 12, 16)
+dragHandle.Text = "⋮⋮"
+dragHandle.TextColor3 = Color3.fromRGB(255, 175, 175)
+dragHandle.Font = Enum.Font.GothamBold
+dragHandle.TextSize = 14
+dragHandle.Active = true
+dragHandle.Draggable = true
+dragHandle.Parent = toggleHolder
+Instance.new("UICorner", dragHandle).CornerRadius = UDim.new(0, 9)
+
+local toggleBtn = Instance.new("TextButton")
+toggleBtn.Size = UDim2.new(1, -34, 1, 0)
+toggleBtn.Position = UDim2.new(0, 34, 0, 0)
+toggleBtn.BackgroundTransparency = 1
+toggleBtn.Text = "ซ่อน GUI"
+toggleBtn.TextColor3 = Color3.new(1, 1, 1)
+toggleBtn.Font = Enum.Font.GothamBold
+toggleBtn.TextSize = 12
+toggleBtn.Parent = toggleHolder
+
+-- หน้าต่างหลัก
+local main = Instance.new("Frame")
+main.Size = UDim2.new(0, 580, 0, 330)
+main.Position = UDim2.new(0.5, -290, 0.5, -165)
+main.BackgroundColor3 = Color3.fromRGB(14, 6, 8)
+main.Visible = true
+main.Active = true
+main.Draggable = true
+main.Parent = gui
+Instance.new("UICorner", main).CornerRadius = UDim.new(0, 12)
+
+local top = Instance.new("Frame")
+top.Size = UDim2.new(1, -16, 0, 44)
+top.Position = UDim2.new(0, 8, 0, 8)
+top.BackgroundColor3 = Color3.fromRGB(45, 9, 14)
+top.Parent = main
+Instance.new("UICorner", top).CornerRadius = UDim.new(0, 8)
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -100, 1, 0)
+title.Position = UDim2.new(0, 12, 0, 0)
+title.BackgroundTransparency = 1
+title.Text = "ค่าย Randy | ออโต้ฟาร์ม"
+title.TextColor3 = Color3.fromRGB(255, 75, 75)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 15
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = top
+
+local minBtn = Instance.new("TextButton")
+minBtn.Size = UDim2.new(0, 32, 0, 30)
+minBtn.Position = UDim2.new(1, -74, 0.5, -15)
+minBtn.BackgroundColor3 = Color3.fromRGB(70, 14, 20)
+minBtn.Text = "—"
+minBtn.TextColor3 = Color3.new(1, 1, 1)
+minBtn.Font = Enum.Font.GothamBold
+minBtn.Parent = top
+Instance.new("UICorner", minBtn).CornerRadius = UDim.new(0, 6)
+
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.new(0, 32, 0, 30)
+closeBtn.Position = UDim2.new(1, -38, 0.5, -15)
+closeBtn.BackgroundColor3 = Color3.fromRGB(105, 14, 20)
+closeBtn.Text = "✕"
+closeBtn.TextColor3 = Color3.new(1, 1, 1)
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.Parent = top
+Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 6)
+
+local body = Instance.new("Frame")
+body.Size = UDim2.new(1, -16, 1, -64)
+body.Position = UDim2.new(0, 8, 0, 56)
+body.BackgroundTransparency = 1
+body.Parent = main
+
+local catPanel = Instance.new("Frame")
+catPanel.Size = UDim2.new(0, 148, 1, 0)
+catPanel.BackgroundColor3 = Color3.fromRGB(22, 9, 12)
+catPanel.Parent = body
+Instance.new("UICorner", catPanel).CornerRadius = UDim.new(0, 8)
+
+local pagePanel = Instance.new("Frame")
+pagePanel.Size = UDim2.new(1, -158, 1, 0)
+pagePanel.Position = UDim2.new(0, 158, 0, 0)
+pagePanel.BackgroundColor3 = Color3.fromRGB(22, 9, 12)
+pagePanel.Parent = body
+Instance.new("UICorner", pagePanel).CornerRadius = UDim.new(0, 8)
+
+local State = {
+	AutoFarmLevel = false,
+	FastAttack40 = true,
+	DisableEffects = true,
+}
+
+local HoverBV = nil
+local NoclipConn = nil
+
+local function GetHRP()
+	local char = LocalPlayer.Character
+	return char and char:FindFirstChild("HumanoidRootPart")
+end
+
+local function SetNoclip(enable)
+	if enable then
+		if NoclipConn then return end
+		NoclipConn = RunService.Stepped:Connect(function()
+			local char = LocalPlayer.Character
+			if not char then return end
+			for _, p in ipairs(char:GetDescendants()) do
+				if p:IsA("BasePart") then p.CanCollide = false end
+			end
+		end)
+	elseif NoclipConn then
+		NoclipConn:Disconnect()
+		NoclipConn = nil
+	end
+end
+
+local function SetHover(enable)
+	local hrp = GetHRP()
+	if not enable then
+		if HoverBV then
+			pcall(function() HoverBV:Destroy() end)
+			HoverBV = nil
+		end
+		if not State.AutoFarmLevel then SetNoclip(false) end
+		return
+	end
+	SetNoclip(true)
+	if not hrp then return end
+	pcall(function()
+		if not HoverBV or HoverBV.Parent ~= hrp then
+			if HoverBV then HoverBV:Destroy() end
+			local bv = Instance.new("BodyVelocity")
+			bv.Name = "RandyHoverBV"
+			bv.MaxForce = Vector3.new(1e5, 1e5, 1e5)
+			bv.Velocity = Vector3.zero
+			bv.Parent = hrp
+			HoverBV = bv
+		else
+			HoverBV.Velocity = Vector3.zero
+		end
+	end)
+end
+
+local function FlyToPos(targetPos, waitDone)
+	local hrp = GetHRP()
+	local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+	if not hrp or not hum or hum.Health <= 0 then return false end
+
+	if (hrp.Position - targetPos).Magnitude <= 5 then
+		SetHover(true)
+		hrp.CFrame = CFrame.new(targetPos)
+		return true
+	end
+
+	SetHover(false)
+	SetNoclip(true)
+	local t0 = os.clock()
+	local last = t0
+
+	while State.AutoFarmLevel do
+		hrp = GetHRP()
+		hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+		if not hrp or not hum or hum.Health <= 0 then
+			SetHover(false)
+			return false
+		end
+
+		local now = os.clock()
+		local dt = math.clamp(now - last, 0.01, 0.1)
+		last = now
+		local speed = 55 + 45 * math.clamp((now - t0) / 0.85, 0, 1)
+
+		local diff = targetPos - hrp.Position
+		local dist = diff.Magnitude
+		if dist <= 5 then
+			SetHover(true)
+			hrp.CFrame = CFrame.new(targetPos)
+			return true
+		end
+
+		local step = math.min(dist, speed * dt)
+		pcall(function()
+			hrp.AssemblyLinearVelocity = Vector3.zero
+			hrp.CFrame = CFrame.new(hrp.Position + diff.Unit * step, targetPos)
+		end)
+
+		if not waitDone and dist < 16 then return true end
+		task.wait()
+	end
+	SetHover(false)
+	return false
+end
+
+local function EquipMelee()
+	pcall(function()
+		local char = LocalPlayer.Character
+		local bp = LocalPlayer:FindFirstChild("Backpack")
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if not char or not bp or not hum or hum.Health <= 0 then return end
+		local cur = char:FindFirstChildOfClass("Tool")
+		if cur and tostring(cur.ToolTip or ""):lower():find("melee") then return end
+		for _, t in ipairs(bp:GetChildren()) do
+			if t:IsA("Tool") then
+				local n = t.Name:lower()
+				if n:find("combat") or n:find("kung") or n:find("karate") or n:find("claw")
+					or n:find("sanguine") or n:find("godhuman") or n:find("dragon") or n:find("electric") then
+					hum:EquipTool(t)
+					break
+				end
+			end
+		end
+	end)
+end
+
+local function CleanEffects(root)
+	if not State.DisableEffects or not root then return end
+	for _, obj in ipairs(root:GetDescendants()) do
+		if obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") or obj:IsA("Sparkles") or obj:IsA("PointLight") then
+			pcall(function() obj.Enabled = false end)
+		end
+	end
+end
+
+local lastAtk = 0
+RunService.Heartbeat:Connect(function()
+	if not State.FastAttack40 then return end
+	local now = os.clock()
+	if now - lastAtk < 0.03 then return end
+	lastAtk = now
+
+	pcall(function()
+		local char = LocalPlayer.Character
+		local hrp = GetHRP()
+		local tool = char and char:FindFirstChildOfClass("Tool")
+		if not char or not hrp or not tool then return end
+
+		CleanEffects(tool)
+		CleanEffects(char)
+
+		local targets = {}
+		local enemies = Workspace:FindFirstChild("Enemies")
+		if enemies then
+			for _, mob in ipairs(enemies:GetChildren()) do
+				local hum = mob:FindFirstChildOfClass("Humanoid")
+				local root = mob:FindFirstChild("HumanoidRootPart")
+				if hum and hum.Health > 0 and root and (root.Position - hrp.Position).Magnitude <= HITBOX_RANGE then
+					root.Size = Vector3.new(HITBOX_RANGE, HITBOX_RANGE, HITBOX_RANGE)
+					root.Transparency = 1
+					root.CanCollide = false
+					CleanEffects(mob)
+					table.insert(targets, { model = mob, root = root })
+				end
+			end
+		end
+
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if plr ~= LocalPlayer and plr.Character then
+				local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+				local root = plr.Character:FindFirstChild("HumanoidRootPart")
+				if hum and hum.Health > 0 and root and (root.Position - hrp.Position).Magnitude <= HITBOX_RANGE then
+					CleanEffects(plr.Character)
+					table.insert(targets, { model = plr.Character, root = root })
+				end
+			end
+		end
+
+		if #targets == 0 then return end
+		if tool.Activate then tool:Activate() end
+
+		local net = ReplicatedStorage:FindFirstChild("Modules") and ReplicatedStorage.Modules:FindFirstChild("Net")
+		if net then
+			local regAttack = net:FindFirstChild("RE/RegisterAttack")
+			local regHit = net:FindFirstChild("RE/RegisterHit")
+			if regAttack then regAttack:FireServer(0) end
+			if regHit then
+				local primary = targets[1].model:FindFirstChild("Head") or targets[1].root
+				local extra = {}
+				for i = 2, math.min(#targets, 8) do
+					table.insert(extra, { targets[i].model, targets[i].root })
+				end
+				regHit:FireServer(primary, extra)
+			end
+		end
+	end)
+end)
+
+local QUESTS = {
+	{ MinLv = 1,   Pos = Vector3.new(1059, 16, 1550),    Mob = "Bandit",        Name = "BanditQuest1",  Id = 1, Count = 5 },
+	{ MinLv = 15,  Pos = Vector3.new(-1580, 7, -2985),   Mob = "Gorilla",       Name = "JungleQuest",   Id = 2, Count = 6 },
+	{ MinLv = 30,  Pos = Vector3.new(-1145, 4, 3827),    Mob = "Pirate",        Name = "BuggyQuest1",   Id = 1, Count = 7 },
+	{ MinLv = 90,  Pos = Vector3.new(1384, 87, -1298),   Mob = "Snow Bandit",   Name = "SnowQuest",     Id = 1, Count = 7 },
+	{ MinLv = 150, Pos = Vector3.new(-4840, 718, -2623), Mob = "Sky Bandit",    Name = "SkyQuest",      Id = 1, Count = 7 },
+	{ MinLv = 300, Pos = Vector3.new(-5313, 12, 8515),   Mob = "Military",      Name = "MagmaQuest",    Id = 1, Count = 7 },
+	{ MinLv = 625, Pos = Vector3.new(5258, 39, 4050),    Mob = "Galley Pirate", Name = "FountainQuest", Id = 1, Count = 8 },
+}
+
+local function GetQuestByLevel()
+	local lv = 1
+	pcall(function()
+		local data = LocalPlayer:FindFirstChild("Data")
+		if data and data:FindFirstChild("Level") then
+			lv = tonumber(data.Level.Value) or 1
+		end
+	end)
+	local chosen = QUESTS[1]
+	for _, q in ipairs(QUESTS) do
+		if lv >= q.MinLv then chosen = q end
+	end
+	return chosen
+end
+
+local function HasActiveQuest()
+	local pg = LocalPlayer:FindFirstChild("PlayerGui")
+	local qFrame = pg and pg:FindFirstChild("Main") and pg.Main:FindFirstChild("Quest")
+	return qFrame and qFrame.Visible == true
+end
+
+local function FindMob(filterName)
+	local hrp = GetHRP()
+	local enemies = Workspace:FindFirstChild("Enemies")
+	if not hrp or not enemies then return nil end
+	local best, bestDist = nil, math.huge
+	for _, mob in ipairs(enemies:GetChildren()) do
+		if filterName == "" or mob.Name:lower():find(filterName:lower()) then
+			local hum = mob:FindFirstChildOfClass("Humanoid")
+			local root = mob:FindFirstChild("HumanoidRootPart")
+			if hum and hum.Health > 0 and root then
+				local d = (root.Position - hrp.Position).Magnitude
+				if d < bestDist then
+					bestDist = d
+					best = mob
+				end
+			end
+		end
+	end
+	return best
+end
+
+local function PullMobs(mobName, centerPos, maxCount)
+	pcall(function()
+		local enemies = Workspace:FindFirstChild("Enemies")
+		if not enemies then return end
+		local pullPos = centerPos + Vector3.new(0, 0, -4)
+		local n = 0
+		for _, mob in ipairs(enemies:GetChildren()) do
+			if mobName == "" or mob.Name:lower():find(mobName:lower()) then
+				local hum = mob:FindFirstChildOfClass("Humanoid")
+				local root = mob:FindFirstChild("HumanoidRootPart")
+				if hum and hum.Health > 0 and root and n < (maxCount or 6) then
+					if (root.Position - centerPos).Magnitude <= 170 then
+						n += 1
+						root.CFrame = CFrame.new(pullPos)
+						root.CanCollide = false
+						root.AssemblyLinearVelocity = Vector3.zero
+					end
+				end
+			end
+		end
+	end)
+end
+
+local statusLabel = nil
+
+task.spawn(function()
+	while true do
+		task.wait(0.25)
+		if State.AutoFarmLevel then
+			EquipMelee()
+			local q = GetQuestByLevel()
+			if not HasActiveQuest() then
+				if statusLabel then statusLabel.Text = "สถานะ: บินไปรับเควส " .. q.Name end
+				FlyToPos(q.Pos + Vector3.new(0, 4, 0), true)
+				pcall(function()
+					local comm = ReplicatedStorage:FindFirstChild("Remotes") and ReplicatedStorage.Remotes:FindFirstChild("CommF_")
+					if comm then comm:InvokeServer("StartQuest", q.Name, q.Id) end
+				end)
+			end
+
+			local mob = FindMob(q.Mob) or FindMob("")
+			if mob and mob:FindFirstChild("HumanoidRootPart") then
+				local root = mob.HumanoidRootPart
+				PullMobs(q.Mob, root.Position, q.Count)
+				local hoverPos = root.Position + Vector3.new(0, 12, 0)
+				local hrp = GetHRP()
+				if hrp and (hrp.Position - hoverPos).Magnitude > 14 then
+					FlyToPos(hoverPos, false)
+				end
+				hrp = GetHRP()
+				if hrp then
+					SetHover(true)
+					hrp.CFrame = CFrame.new(hoverPos, root.Position)
+				end
+				if statusLabel then statusLabel.Text = "สถานะ: ฟาร์ม " .. q.Mob .. " (ดูดมอน + ลอยเหนือหัว)" end
+			end
+		else
+			SetHover(false)
+			if statusLabel then statusLabel.Text = "สถานะ: พร้อม (ตีรัวระยะ 40 เปิดอยู่)" end
+		end
+	end
+end)
+
+local pages = {}
+local catButtons = {}
+local categories = { "ออโต้ฟาร์ม", "ผู้เล่น", "ESP", "ตั้งค่า" }
+
+local function SelectCategory(name)
+	for k, p in pairs(pages) do p.Visible = (k == name) end
+	for k, b in pairs(catButtons) do
+		b.BackgroundColor3 = (k == name) and Color3.fromRGB(130, 18, 24) or Color3.fromRGB(45, 12, 16)
+	end
+end
+
+for i, name in ipairs(categories) do
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(1, -14, 0, 38)
+	btn.Position = UDim2.new(0, 7, 0, 8 + (i - 1) * 46)
+	btn.BackgroundColor3 = Color3.fromRGB(45, 12, 16)
+	btn.Text = name
+	btn.TextColor3 = Color3.new(1, 1, 1)
+	btn.Font = Enum.Font.GothamBold
+	btn.TextSize = 13
+	btn.Parent = catPanel
+	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 7)
+	btn.MouseButton1Click:Connect(function() SelectCategory(name) end)
+	catButtons[name] = btn
+
+	local page = Instance.new("Frame")
+	page.Size = UDim2.new(1, -16, 1, -16)
+	page.Position = UDim2.new(0, 8, 0, 8)
+	page.BackgroundTransparency = 1
+	page.Visible = false
+	page.Parent = pagePanel
+	pages[name] = page
+end
+
+local farmPage = pages["ออโต้ฟาร์ม"]
+local farmBtn = Instance.new("TextButton")
+farmBtn.Size = UDim2.new(1, 0, 0, 44)
+farmBtn.Position = UDim2.new(0, 0, 0, 4)
+farmBtn.BackgroundColor3 = Color3.fromRGB(45, 12, 16)
+farmBtn.Text = "ออโต้ฟาร์มเลเวล : ปิด"
+farmBtn.TextColor3 = Color3.new(1, 1, 1)
+farmBtn.Font = Enum.Font.GothamBold
+farmBtn.TextSize = 14
+farmBtn.Parent = farmPage
+Instance.new("UICorner", farmBtn).CornerRadius = UDim.new(0, 8)
+
+statusLabel = Instance.new("TextLabel")
+statusLabel.Size = UDim2.new(1, 0, 0, 72)
+statusLabel.Position = UDim2.new(0, 0, 0, 58)
+statusLabel.BackgroundTransparency = 1
+statusLabel.Text = "สถานะ: พร้อม (ตีรัวระยะ 40 เปิดอยู่)"
+statusLabel.TextColor3 = Color3.fromRGB(230, 185, 185)
+statusLabel.TextWrapped = true
+statusLabel.TextXAlignment = Enum.TextXAlignment.Left
+statusLabel.TextYAlignment = Enum.TextYAlignment.Top
+statusLabel.Font = Enum.Font.Gotham
+statusLabel.TextSize = 13
+statusLabel.Parent = farmPage
+
+farmBtn.MouseButton1Click:Connect(function()
+	State.AutoFarmLevel = not State.AutoFarmLevel
+	farmBtn.Text = State.AutoFarmLevel and "ออโต้ฟาร์มเลเวล : เปิด" or "ออโต้ฟาร์มเลเวล : ปิด"
+	farmBtn.BackgroundColor3 = State.AutoFarmLevel and Color3.fromRGB(130, 18, 24) or Color3.fromRGB(45, 12, 16)
+	if State.AutoFarmLevel then EquipMelee() else SetHover(false) end
+end)
+
+for _, name in ipairs({ "ผู้เล่น", "ESP" }) do
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(1, 0, 1, 0)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = "หมวด: " .. name .. "\nผู้เล่น: @" .. LocalPlayer.Name .. "\n(รอคำสั่งเพิ่มในขั้นถัดไป)"
+	lbl.TextColor3 = Color3.fromRGB(220, 180, 180)
+	lbl.Font = Enum.Font.Gotham
+	lbl.TextSize = 14
+	lbl.Parent = pages[name]
+end
+
+local setPage = pages["ตั้งค่า"]
+local fileBox = Instance.new("TextBox")
+fileBox.Size = UDim2.new(1, 0, 0, 38)
+fileBox.Position = UDim2.new(0, 0, 0, 6)
+fileBox.BackgroundColor3 = Color3.fromRGB(34, 12, 16)
+fileBox.ClearTextOnFocus = false
+fileBox.Text = DEFAULT_SAVE_FILE
+fileBox.TextColor3 = Color3.new(1, 1, 1)
+fileBox.Font = Enum.Font.Gotham
+fileBox.TextSize = 12
+fileBox.Parent = setPage
+Instance.new("UICorner", fileBox).CornerRadius = UDim.new(0, 7)
+
+local saveBtn = Instance.new("TextButton")
+saveBtn.Size = UDim2.new(1, 0, 0, 42)
+saveBtn.Position = UDim2.new(0, 0, 0, 52)
+saveBtn.BackgroundColor3 = Color3.fromRGB(125, 18, 24)
+saveBtn.Text = "บันทึกโค้ดลงเครื่อง"
+saveBtn.TextColor3 = Color3.new(1, 1, 1)
+saveBtn.Font = Enum.Font.GothamBold
+saveBtn.TextSize = 13
+saveBtn.Parent = setPage
+Instance.new("UICorner", saveBtn).CornerRadius = UDim.new(0, 8)
+
+local saveStatus = Instance.new("TextLabel")
+saveStatus.Size = UDim2.new(1, 0, 0, 70)
+saveStatus.Position = UDim2.new(0, 0, 0, 102)
+saveStatus.BackgroundTransparency = 1
+saveStatus.Text = "กดเพื่อเซฟลง workspace ของ Delta (ถ้าบล็อกจะคัดลอกไปคลิปบอร์ด)"
+saveStatus.TextColor3 = Color3.fromRGB(220, 175, 175)
+saveStatus.TextWrapped = true
+saveStatus.TextXAlignment = Enum.TextXAlignment.Left
+saveStatus.TextYAlignment = Enum.TextYAlignment.Top
+saveStatus.Font = Enum.Font.Gotham
+saveStatus.TextSize = 12
+saveStatus.Parent = setPage
+
+local function BuildBackupCode()
+	return [===[-- ค่าย Randy | ออโต้ฟาร์ม (Backup)
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+print("Randy AutoFarm Backup for @" .. tostring(LocalPlayer and LocalPlayer.Name or "Player"))
+]===]
+end
+
+saveBtn.MouseButton1Click:Connect(function()
+	local name = tostring(fileBox.Text or DEFAULT_SAVE_FILE):gsub("^%s+", ""):gsub("%s+$", "")
+	if name == "" then name = DEFAULT_SAVE_FILE end
+	if not name:match("%.lua$") and not name:match("%.txt$") then name = name .. ".lua" end
+
+	local content = BuildBackupCode()
+	local okWrite = pcall(function()
+		if type(writefile) == "function" then
+			writefile(name, content)
+			return true
+		end
+		error("no writefile")
+	end)
+	if okWrite then
+		saveStatus.Text = "บันทึกสำเร็จ: " .. name
+		saveStatus.TextColor3 = Color3.fromRGB(140, 255, 160)
+		return
+	end
+
+	local okAppend = pcall(function()
+		if type(appendfile) == "function" then
+			appendfile(name, content)
+			return true
+		end
+		error("no appendfile")
+	end)
+	if okAppend then
+		saveStatus.Text = "เขียนต่อไฟล์สำเร็จ: " .. name
+		saveStatus.TextColor3 = Color3.fromRGB(140, 255, 160)
+		return
+	end
+
+	local okClip = pcall(function()
+		if type(setclipboard) == "function" then
+			setclipboard(content)
+			return true
+		end
+		error("no clipboard")
+	end)
+	if okClip then
+		saveStatus.Text = "ตัวรันบล็อกเขียนไฟล์ -> สำเนาไปคลิปบอร์ดแล้ว (วางใน Acode ได้)"
+		saveStatus.TextColor3 = Color3.fromRGB(255, 215, 120)
+	else
+		saveStatus.Text = "ตัวรันนี้ไม่รองรับการบันทึกไฟล์และคลิปบอร์ด"
+		saveStatus.TextColor3 = Color3.fromRGB(255, 120, 120)
+	end
+end)
+
+local isOpen = true
+local isMin = false
+
+local function SyncGui()
+	main.Visible = isOpen
+	body.Visible = not isMin
+	main.Size = isMin and UDim2.new(0, 580, 0, 60) or UDim2.new(0, 580, 0, 330)
+	toggleBtn.Text = isOpen and "ซ่อน GUI" or "เปิด GUI"
+end
+
+toggleBtn.MouseButton1Click:Connect(function() isOpen = not isOpen; SyncGui() end)
+closeBtn.MouseButton1Click:Connect(function() isOpen = false; SyncGui() end)
+minBtn.MouseButton1Click:Connect(function() isMin = not isMin; SyncGui() end)
+
+SelectCategory("ออโต้ฟาร์ม")
+SyncGui()
